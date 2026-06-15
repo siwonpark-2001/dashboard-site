@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP 경쟁사 신제품 동향 대시보드</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --canvas:#ffffff;
+  --primary:#ff385c;
+  --primary-active:#e00b41;
+  --primary-disabled:#ffd1da;
+  --surface-soft:#f7f7f7;
+  --surface-strong:#f2f2f2;
+  --hairline:#dddddd;
+  --hairline-soft:#ebebeb;
+  --border-strong:#c1c1c1;
+  --ink:#222222;
+  --body:#3f3f3f;
+  --muted:#6a6a6a;
+  --muted-soft:#929292;
+  --shadow:rgba(0,0,0,.02) 0 0 0 1px,rgba(0,0,0,.04) 0 2px 6px,rgba(0,0,0,.1) 0 4px 8px;
+  --radius-sm:8px;
+  --radius-md:14px;
+  --radius-full:9999px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--canvas);color:var(--ink);font-family:'Inter',-apple-system,system-ui,'Helvetica Neue',sans-serif;font-size:14px;min-height:100vh}
+
+/* ── Header ── */
+.header{background:var(--canvas);border-bottom:1px solid var(--hairline);padding:0 32px;height:72px;display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:50}
+.header-brand{font-size:22px;font-weight:700;color:var(--primary);letter-spacing:-.4px;white-space:nowrap}
+.header-stats{margin-left:auto;display:flex;gap:20px}
+.stat-pill{display:flex;align-items:center;gap:6px;background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:6px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
+.stat-pill b{color:var(--ink);font-weight:600}
+
+/* ── Tabs ── */
+.tabs{background:var(--canvas);border-bottom:1px solid var(--hairline);padding:0 32px;display:flex;gap:0;overflow-x:auto}
+.tab{padding:16px 20px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+
+/* ── Main ── */
+.main{padding:32px;max-width:1280px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+
+/* ── Section titles ── */
+.section-title{font-size:20px;font-weight:600;color:var(--ink);margin-bottom:4px;letter-spacing:-.2px}
+.section-sub{font-size:14px;color:var(--muted);margin-bottom:20px}
+
+/* ── KPI cards ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:28px}
+.kpi-card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:20px;transition:box-shadow .15s}
+.kpi-card:hover{box-shadow:var(--shadow)}
+.kpi-card .kl{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px}
+.kpi-card .kv{font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.5px}
+.kpi-card .kv.accent{color:var(--primary)}
+
+/* ── Chart ── */
+.chart-card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:24px;margin-bottom:20px;transition:box-shadow .15s}
+.chart-card:hover{box-shadow:var(--shadow)}
+.chart-card-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.chart-card-header h4{font-size:16px;font-weight:600;color:var(--ink)}
+.chart-wrap{display:flex;align-items:flex-end;gap:8px;height:120px}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.chart-col .cv{font-size:11px;font-weight:600;color:var(--ink)}
+.chart-col .cb{width:100%;border-radius:6px 6px 0 0;min-height:3px;transition:opacity .2s}
+.chart-col .cl{font-size:10px;color:var(--muted);white-space:nowrap;margin-top:6px}
+
+/* ── Two-col grid ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:24px;transition:box-shadow .15s}
+.card:hover{box-shadow:var(--shadow)}
+.card h4{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:16px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-row .bl{font-size:12px;color:var(--body);width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .bw{flex:1;height:5px;background:var(--surface-strong);border-radius:var(--radius-full);overflow:hidden;min-width:0}
+.bar-row .bf{height:100%;border-radius:var(--radius-full);background:var(--primary)}
+.bar-row .bn{font-size:12px;font-weight:600;color:var(--muted);width:28px;text-align:right;flex-shrink:0}
+
+/* ── Monthly table ── */
+.monthly-card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);margin-bottom:28px;overflow:hidden;transition:box-shadow .15s}
+.monthly-card:hover{box-shadow:var(--shadow)}
+.monthly-card-header{padding:20px 24px;border-bottom:1px solid var(--hairline-soft)}
+.monthly-card-header h4{font-size:15px;font-weight:600;color:var(--ink)}
+.monthly-scroll{max-height:300px;overflow-y:auto}
+.monthly-scroll table{width:100%;border-collapse:collapse}
+.monthly-scroll thead th{position:sticky;top:0;background:var(--surface-soft);padding:10px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--hairline);white-space:nowrap}
+.monthly-scroll tbody td{padding:10px 16px;border-bottom:1px solid var(--hairline-soft);font-size:13px;color:var(--body)}
+.monthly-scroll tbody tr:last-child td{border-bottom:none}
+.monthly-scroll tbody tr.cur td{background:#fff8f9}
+.monthly-scroll tbody tr.cur td:first-child{color:var(--primary);font-weight:600}
+.tag-pill{display:inline-block;background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:2px 10px;font-size:11px;font-weight:500;color:var(--muted)}
+.num-accent{color:var(--primary);font-weight:600}
+
+/* ── Perspective blocks ── */
+.perspective-block{margin-bottom:36px}
+.perspective-label{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--hairline-soft)}
+.brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.bcard{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:20px;transition:box-shadow .2s;cursor:pointer}
+.bcard:hover{box-shadow:var(--shadow)}
+.bcard-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.bcard-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.bcard-name{font-size:15px;font-weight:600;color:var(--ink)}
+.bcard-cnt{margin-left:auto;font-size:11px;font-weight:500;color:var(--muted);background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:2px 9px}
+.bcard-desc{font-size:12px;color:var(--muted);margin-bottom:14px}
+.bcard-section{margin-bottom:12px}
+.bcard-section-lbl{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.bcard-item{font-size:12px;color:var(--body);padding:5px 10px;background:var(--surface-soft);border-radius:6px;border-left:2px solid var(--hairline);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .15s}
+.bcard-item.sourced{border-left-color:var(--primary)}
+.bcard-item.ownip{border-left-color:#22c58b}
+.bcard-item.launch{border-left-color:var(--primary)}
+.bcard-empty{font-size:12px;color:var(--muted-soft);font-style:italic}
+.bcard-news{font-size:11px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline-soft)}
+.bcard-news-item{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:2px}
+
+/* ── Brand sections in products ── */
+.brand-section{margin-bottom:28px}
+.brand-section-header{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px solid var(--hairline);margin-bottom:0;cursor:pointer;user-select:none}
+.brand-section-header:hover .brand-section-name{color:var(--primary)}
+.brand-section-name{font-size:15px;font-weight:700;color:var(--ink)}
+.brand-section-count{font-size:12px;font-weight:500;color:var(--muted);background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:2px 9px}
+.brand-section-toggle{margin-left:auto;font-size:12px;color:var(--muted);transition:transform .2s}
+.brand-section-body{overflow:hidden;transition:max-height .3s ease}
+.brand-section-body.collapsed{max-height:0!important}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.search-pill{display:flex;align-items:center;background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:0 16px;height:44px;gap:8px;flex:1;min-width:200px;box-shadow:rgba(0,0,0,.02) 0 0 0 1px;transition:box-shadow .15s}
+.search-pill:focus-within{box-shadow:var(--shadow)}
+.search-pill input{border:none;outline:none;font-size:14px;color:var(--ink);background:transparent;width:100%;font-family:inherit}
+.search-pill input::placeholder{color:var(--muted)}
+.filter-select{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:0 16px;height:44px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;outline:none;font-family:inherit;transition:box-shadow .15s}
+.filter-select:hover{box-shadow:var(--shadow)}
+.count-label{font-size:13px;color:var(--muted);white-space:nowrap}
+
+/* ── Buttons ── */
+.btn{border:none;cursor:pointer;font-family:inherit;font-weight:500;transition:all .15s;border-radius:var(--radius-sm)}
+.btn-primary{background:var(--primary);color:#fff;padding:0 20px;height:44px;font-size:14px}
+.btn-primary:hover{background:var(--primary-active)}
+.btn-primary:disabled{background:var(--primary-disabled);cursor:not-allowed}
+.btn-secondary{background:var(--canvas);color:var(--ink);border:1px solid var(--ink);padding:0 18px;height:44px;font-size:14px}
+.btn-secondary:hover{background:var(--surface-soft)}
+.btn-sm{height:34px;padding:0 14px;font-size:13px}
+.btn-pill{border-radius:var(--radius-full)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--hairline);padding:0 14px;height:34px;font-size:12px;font-weight:500;border-radius:var(--radius-full)}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.btn-danger-ghost{background:transparent;color:#c13515;border:1px solid var(--hairline);padding:0 10px;height:28px;font-size:12px;border-radius:var(--radius-sm)}
+.btn-danger-ghost:hover{border-color:#c13515;background:#fff8f8}
+
+/* ── Table ── */
+.table-wrap{border:1px solid var(--hairline);border-radius:var(--radius-md);overflow:hidden;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--surface-soft)}
+th{padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--hairline)}
+td{padding:12px 16px;border-bottom:1px solid var(--hairline-soft);vertical-align:middle;font-size:13px;color:var(--body)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface-soft)}
+.prod-img{width:44px;height:44px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--hairline)}
+.no-img{width:44px;height:44px;border-radius:var(--radius-sm);border:1px dashed var(--hairline);background:var(--surface-soft);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--hairline)}
+.prod-name a{color:var(--ink);text-decoration:none;font-weight:500}
+.prod-name a:hover{color:var(--primary);text-decoration:underline}
+.brand-tag{display:inline-block;background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:3px 10px;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+.cat-tag{display:inline-block;background:#f0f7ff;border:1px solid #d0e8ff;border-radius:var(--radius-full);padding:3px 10px;font-size:11px;font-weight:500;color:#1a5fa8;white-space:nowrap}
+.src-tag{display:inline-block;background:#fff8f0;border:1px solid #ffe4c4;border-radius:var(--radius-full);padding:3px 10px;font-size:11px;font-weight:500;color:#b06000;white-space:nowrap}
+.price{color:var(--ink);font-weight:600;white-space:nowrap}
+.price .orig{color:var(--muted);text-decoration:line-through;font-size:11px;margin-right:4px;font-weight:400}
+
+/* ── Status badges ── */
+.badge{display:inline-block;padding:3px 10px;border-radius:var(--radius-full);font-size:11px;font-weight:600;white-space:nowrap}
+.badge-available{background:#e8f9ef;color:#1a7a40;border:1px solid #b2e8c6}
+.badge-soldout{background:#fff0f0;color:#c13515;border:1px solid #ffd0c4}
+.badge-upcoming{background:#f0f4ff;color:#2244aa;border:1px solid #c8d8ff}
+.badge-preorder{background:#f8f0ff;color:#6620cc;border:1px solid #ddc8ff}
+.badge-restock{background:#f0faff;color:#0060aa;border:1px solid #b8e4ff}
+.badge-limited{background:#fff8e8;color:#8a5a00;border:1px solid #ffe8a0}
+.badge-lottery{background:#fff0f8;color:#aa2060;border:1px solid #ffb8dc}
+.badge-normal{background:var(--surface-soft);color:var(--muted);border:1px solid var(--hairline)}
+
+/* ── News ── */
+.collect-bar{background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:18px 22px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.collect-bar-info{flex:1;min-width:180px}
+.collect-bar-info .cbi-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.collect-bar-info .cbi-desc{font-size:12px;color:var(--muted)}
+.collect-status{background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:10px 16px;margin-bottom:16px;font-size:13px;display:none}
+.news-filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.nf-btn{font-size:12px;font-weight:500;padding:5px 14px;border-radius:var(--radius-full);border:1px solid var(--hairline);background:var(--canvas);color:var(--muted);cursor:pointer;transition:all .15s}
+.nf-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nf-btn:hover:not(.active){border-color:var(--ink);color:var(--ink)}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.news-card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:20px;transition:box-shadow .2s;display:flex;flex-direction:column;gap:8px}
+.news-card:hover{box-shadow:var(--shadow)}
+.news-card .nc-brand{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.3px}
+.news-card h3{font-size:14px;font-weight:600;color:var(--ink);line-height:1.45}
+.news-card h3 a{color:var(--ink);text-decoration:none}
+.news-card h3 a:hover{color:var(--primary)}
+.news-card .nc-body{font-size:13px;color:var(--muted);line-height:1.55;flex:1}
+.news-card .nc-footer{display:flex;align-items:center;gap:8px;margin-top:4px}
+.news-card .nc-date{font-size:11px;color:var(--muted-soft)}
+.news-card .nc-src{font-size:11px;font-weight:500;color:var(--primary);background:#fff0f3;border:1px solid #ffd0db;border-radius:var(--radius-full);padding:2px 8px}
+
+/* ── Routine ── */
+.routine-info{background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:18px 22px;margin-bottom:20px;font-size:13px;color:var(--muted);line-height:1.7}
+.routine-info b{color:var(--ink)}
+.log-card{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:18px 20px;margin-bottom:12px;transition:box-shadow .2s}
+.log-card:hover{box-shadow:var(--shadow)}
+.log-date{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.log-date b{color:var(--ink)}
+.log-complete{color:#1a7a40;font-weight:600}
+.log-items{display:flex;flex-direction:column;gap:5px}
+.log-item{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;background:var(--surface-soft);border-radius:var(--radius-sm);font-size:13px}
+.li-brand{min-width:90px;color:var(--primary);font-weight:600;font-size:12px;flex-shrink:0}
+.li-content{flex:1;color:var(--body);line-height:1.4}
+.brand-check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.brand-check{background:var(--surface-soft);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body)}
+.brand-check input{accent-color:var(--primary);width:14px;height:14px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--hairline);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Modal ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--canvas);border-radius:var(--radius-md);padding:28px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal h3{font-size:18px;font-weight:600;color:var(--ink);margin-bottom:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-sm);color:var(--ink);padding:10px 12px;font-size:14px;outline:none;font-family:inherit;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border:2px solid var(--ink)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.img-preview{width:60px;height:60px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--hairline);display:none;margin-top:6px}
+
+/* ── Empty state ── */
+.empty-state{text-align:center;padding:64px 20px;color:var(--muted)}
+.empty-state .icon{font-size:48px;margin-bottom:14px}
+.empty-state p{font-size:15px;font-weight:500;color:var(--muted)}
+
+/* ── Year select ── */
+.year-select{background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-full);padding:5px 14px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;outline:none;font-family:inherit}
+
+@media(max-width:768px){
+  .main{padding:16px}
+  .header{padding:0 16px}
+  .tabs{padding:0 16px}
+  .two-col{grid-template-columns:1fr}
+  .brand-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">IP 경쟁사 신제품 동향 대시보드</div>
+  <div class="header-stats">
+    <div class="stat-pill">상품 <b id="stat-products">0</b></div>
+    <div class="stat-pill">뉴스 <b id="stat-news">0</b></div>
+    <div class="stat-pill">브랜드 <b id="stat-brands">0</b></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('overview')">Overview</div>
+  <div class="tab" onclick="switchTab('products')">신상품 목록</div>
+  <div class="tab" onclick="switchTab('news')">브랜드 뉴스</div>
+  <div class="tab" onclick="switchTab('routine')">데일리 루틴</div>
+</div>
+
+<div class="main">
+
+<!-- OVERVIEW -->
+<div class="panel active" id="panel-overview">
+  <div class="kpi-grid" id="ov-kpis"></div>
+
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <h4>월별 신상품 등록 추이</h4>
+      <select id="ov-year" class="year-select" onchange="renderOverview()"></select>
+    </div>
+    <div class="chart-wrap" id="ov-chart"></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>브랜드별 누적 상품 수 (Top 10)</h4>
+      <div id="ov-brands"></div>
+    </div>
+    <div class="card">
+      <h4>카테고리별 분포</h4>
+      <div id="ov-cats"></div>
+    </div>
+  </div>
+
+  <div class="monthly-card">
+    <div class="monthly-card-header"><h4>월별 상세 내역</h4></div>
+    <div class="monthly-scroll">
+      <table><thead><tr>
+        <th>월</th><th>신규 상품</th><th>신규 뉴스</th><th>주요 브랜드</th><th>상태 분포</th>
+      </tr></thead>
+      <tbody id="ov-monthly-tbody"></tbody></table>
+    </div>
+  </div>
+
+  <div class="perspective-block">
+    <div class="perspective-label">국내 완구 유통 경쟁 관점</div>
+    <div class="brand-grid" id="pv-domestic"></div>
+  </div>
+  <div class="perspective-block">
+    <div class="perspective-label">키즈 중심 완구시장</div>
+    <div class="brand-grid" id="pv-global-kids"></div>
+  </div>
+  <div class="perspective-block">
+    <div class="perspective-label">성인 중심 토이·굿즈 시장</div>
+    <div class="brand-grid" id="pv-global-adult"></div>
+  </div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="panel" id="panel-products">
+  <div class="toolbar">
+    <div class="search-pill">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#929292" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-products" placeholder="상품명 검색..." oninput="renderProducts()">
+    </div>
+    <select class="filter-select" id="filter-cat" onchange="renderProducts()">
+      <option value="">전체 카테고리</option>
+      <option>프리미엄 피규어</option><option>피규어</option><option>건프라</option>
+      <option>완구</option><option>액세서리</option><option>브릭샵</option>
+      <option>봉제인형</option><option>디지털 완구</option><option>기타</option>
+    </select>
+    <select class="filter-select" id="filter-status" onchange="renderProducts()">
+      <option value="">전체 상태</option>
+      <option>구매가능</option><option>품절</option><option>오픈예정</option>
+      <option>사전예약</option><option>재입고예약</option><option>품절임박</option><option>추첨접수중</option>
+    </select>
+    <span class="count-label" id="prod-count"></span>
+    <button class="btn btn-ghost btn-pill" onclick="openManualAdd()" style="margin-left:auto">+ 직접 추가</button>
+  </div>
+  <!-- 브랜드별 섹션 -->
+  <div id="products-by-brand"></div>
+  <div class="empty-state" id="products-empty" style="display:none">
+    <div class="icon">📦</div><p>등록된 상품이 없습니다</p>
+  </div>
+</div>
+
+<!-- NEWS -->
+<div class="panel" id="panel-news">
+  <div class="collect-bar">
+    <div class="collect-bar-info">
+      <div class="cbi-title">브랜드 페이지 직접 수집</div>
+      <div class="cbi-desc">브랜드 공식 스토어·뉴스 페이지를 웹 검색으로 탐색해 신상품 출시·이벤트 소식을 가져옵니다</div>
+    </div>
+    <select id="page-collect-brand" class="filter-select"><option value="">브랜드 선택</option></select>
+    <button class="btn btn-primary btn-sm btn-pill" id="page-collect-btn" onclick="collectFromBrandPage()">수집</button>
+    <button class="btn btn-secondary btn-sm btn-pill" id="page-collect-all-btn" onclick="collectAllBrandPages()">전체 수집</button>
+  </div>
+  <div class="collect-status" id="page-collect-status"></div>
+  <div class="toolbar">
+    <div class="search-pill">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#929292" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-news" placeholder="뉴스 검색..." oninput="renderNews()">
+    </div>
+    <select class="filter-select" id="filter-news-brand" onchange="renderNews()"><option value="">전체 브랜드</option></select>
+    <div class="news-filter-bar" id="news-tag-filter" style="margin:0;flex:none"></div>
+    <button class="btn btn-ghost btn-pill" onclick="openManualNews()" style="margin-left:auto">+ 직접 추가</button>
+  </div>
+  <div class="news-grid" id="news-grid"></div>
+  <div class="empty-state" id="news-empty" style="display:none">
+    <div class="icon">📰</div><p>등록된 뉴스가 없습니다</p>
+  </div>
+</div>
+
+<!-- ROUTINE -->
+<div class="panel" id="panel-routine">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:20px;font-weight:700;color:var(--ink);margin-bottom:2px">데일리 루틴</div>
+      <div style="font-size:13px;color:var(--muted)">마지막 실행: <span id="last-run" style="color:var(--ink);font-weight:500">없음</span></div>
+    </div>
+    <button class="btn btn-primary btn-pill" onclick="runRoutine()" id="run-btn" style="margin-left:auto">실행</button>
+  </div>
+  <div class="routine-info">
+    네이버 뉴스 MCP로 브랜드별 신상품·뉴스를 자동 수집합니다.<br>
+    <b>신상품</b> 항목은 신상품 목록에, <b>뉴스·이벤트</b> 항목은 브랜드 뉴스에 자동 저장됩니다.
+  </div>
+  <div style="font-size:13px;font-weight:500;color:var(--body);margin-bottom:10px">확인할 브랜드 선택</div>
+  <div class="brand-check-grid" id="brand-checks"></div>
+  <div style="display:flex;gap:8px;margin-bottom:24px">
+    <button class="btn btn-ghost btn-pill btn-sm" onclick="checkAll(true)">전체 선택</button>
+    <button class="btn btn-ghost btn-pill btn-sm" onclick="checkAll(false)">전체 해제</button>
+  </div>
+  <div id="routine-log">
+    <div class="empty-state" id="routine-empty">
+      <div class="icon">🔄</div><p>아직 루틴을 실행하지 않았습니다</p>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Modal: Product -->
+<div class="modal-bg" id="modal-add">
+  <div class="modal">
+    <h3>상품 직접 추가</h3>
+    <div class="field"><label>상품명 *</label><input id="m-name" type="text"></div>
+    <div class="field"><label>브랜드</label><select id="m-brand"><option value="">선택</option></select></div>
+    <div class="field"><label>카테고리</label>
+      <select id="m-cat"><option>기타</option><option>프리미엄 피규어</option><option>피규어</option><option>건프라</option><option>완구</option><option>액세서리</option><option>브릭샵</option><option>봉제인형</option><option>디지털 완구</option></select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label>가격</label><input id="m-price" type="text" placeholder="₩28,000"></div>
+      <div class="field"><label>원가</label><input id="m-original" type="text"></div>
+    </div>
+    <div class="field"><label>상태</label>
+      <select id="m-status"><option value="">일반</option><option>구매가능</option><option>품절</option><option>오픈예정</option><option>사전예약</option><option>재입고예약</option><option>품절임박</option><option>추첨접수중</option></select>
+    </div>
+    <div class="field"><label>이미지 URL</label><input id="m-img" type="text" oninput="previewImg()"><img id="m-img-preview" class="img-preview"></div>
+    <div class="field"><label>상품 URL</label><input id="m-url" type="text"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add')">취소</button>
+      <button class="btn btn-primary" onclick="saveManualProduct()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: News -->
+<div class="modal-bg" id="modal-news">
+  <div class="modal">
+    <h3>뉴스 직접 추가</h3>
+    <div class="field"><label>제목 *</label><input id="mn-title" type="text"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label>브랜드</label>
+        <select id="mn-brand"><option value="">선택</option></select>
+      </div>
+      <div class="field"><label>태그</label>
+        <select id="mn-tag"><option value="">없음</option><option value="fashion">패션·의류</option><option value="beauty">뷰티</option><option value="toy">완구·가챠</option><option value="food">식품·생활</option><option value="event">이벤트·팝업</option><option value="lucky">당첨쿠지</option><option value="media">미디어</option><option value="app">앱·디지털</option><option value="collab">콜라보</option><option value="content">디지털 콘텐츠</option></select>
+      </div>
+    </div>
+    <div class="field"><label>내용</label><textarea id="mn-body" style="min-height:70px;resize:vertical"></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label>날짜</label><input id="mn-date" type="date"></div>
+      <div class="field"><label>출처 URL</label><input id="mn-url" type="text"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-news')">취소</button>
+      <button class="btn btn-primary" onclick="saveManualNews()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BRANDS=['아이코닉스','미미월드','영실업','손오공','핑크퐁','MGA샵','Hot Wheels','Barbie','MOTU','하스브로','타카라토미','반다이','반다이남코KR','팝마트','카카오프렌즈','라인프렌즈','산리오(일본)','산리오(미국)','포켓몬','디즈니(아시아)','디즈니(미국)','뽀로로몰','노리앤두두','SEALOOK'];
+
+const PERSPECTIVES=[
+  {id:'domestic',gridId:'pv-domestic',brands:[
+    {key:'아이코닉스',aliases:['아이코닉스','뽀로로몰'],color:'#ff385c',desc:'뽀로로·타요 원작 IP 보유사',mode:'split'},
+    {key:'미미월드',  aliases:['미미월드'],            color:'#ff385c',desc:'블로키·DC·마블·스타워즈 소싱 중심',mode:'split'},
+    {key:'영실업',    aliases:['영실업'],              color:'#22c58b',desc:'또봇·콩순이 자체 IP + 해외 소싱',mode:'split'},
+    {key:'손오공',    aliases:['손오공'],              color:'#ff385c',desc:'해외 캐릭터 완구 소싱 전문',mode:'split'},
+    {key:'핑크퐁',   aliases:['핑크퐁'],              color:'#22c58b',desc:'아기상어·베베핀 자체 IP 중심',mode:'split'},
+  ]},
+  {id:'global-kids',gridId:'pv-global-kids',brands:[
+    {key:'MGA',      aliases:['MGA샵'],                     color:'#ff385c',desc:'LOL·Rainbow High·Bratz·CarTuned',mode:'launch'},
+    {key:'마텔',     aliases:['Hot Wheels','MOTU','Barbie'], color:'#1a5fa8',desc:'Hot Wheels·Barbie·MOTU',mode:'launch'},
+    {key:'하스브로', aliases:['하스브로'],                  color:'#6620cc',desc:'트랜스포머·마이리틀포니·파워레인저',mode:'launch'},
+    {key:'타카라토미',aliases:['타카라토미'],               color:'#8a5a00',desc:'토미카·베이블레이드X·프라레일·블루이',mode:'launch'},
+    {key:'반다이',   aliases:['반다이','반다이남코KR'],      color:'#c13515',desc:'가면라이더·울트라맨·건프라·피규어',mode:'launch'},
+  ]},
+  {id:'global-adult',gridId:'pv-global-adult',brands:[
+    {key:'팝마트',      aliases:['팝마트'],                      color:'#ff385c',desc:'LABUBU·Dimoo·SKULLPANDA 아트토이',mode:'launch'},
+    {key:'카카오프렌즈',aliases:['카카오프렌즈'],               color:'#8a5a00',desc:'라이언·어피치 등 카카오 IP 굿즈',mode:'launch'},
+    {key:'라인프렌즈',  aliases:['라인프렌즈'],kw:['BT21'],     color:'#22c58b',desc:'BT21·프렌즈 협업 상품',mode:'launch'},
+    {key:'산리오',      aliases:['산리오(일본)','산리오(미국)'],exkw:['BT21'],color:'#aa2060',desc:'헬로키티·쿠로미·시나모롤',mode:'launch'},
+  ]},
+];
+
+const SOURCED_KW=['스타워즈','마블','DC','나루토','드래곤볼','원피스','귀멸','블리치','쥬라기','토이스토리','포켓몬','마리오','슈퍼마리오','LOL','Bratz','CarTuned','Hot Wheels','MOTU','트랜스포머','베이블레이드','블루이','퍼피구조대','PAW','Bluey','Gabby','ZOIDS','신칸리온'];
+const OWNIP_KW=['또봇','콩순이','시크릿쥬쥬','블로키','뽀로로','타요','아기상어','베베핀','쁘띠쥬','몬길','BT21','드리미','스위트 레인','포차코'];
+
+const BRAND_PAGES={
+  '아이코닉스':{url:'pororomall.co.kr'},'미미월드':{url:'brand.naver.com/mimiworld'},
+  '영실업':{url:'youngtoysmall.com'},'손오공':{url:'brand.naver.com/sonokong'},
+  '핑크퐁':{url:'store.pinkfong.com'},'MGA샵':{url:'shop.mgae.com/collections/new-series'},
+  'Hot Wheels':{url:'shop.mattel.com'},'Barbie':{url:'shop.mattel.com'},'MOTU':{url:'shop.mattel.com'},
+  '하스브로':{url:'hasbropulse.com'},'타카라토미':{url:'takaratomymall.jp'},
+  '반다이':{url:'bandai.co.jp/catalog'},'반다이남코KR':{url:'bnkrmall.co.kr/goods/new.do'},
+  '팝마트':{url:'popmart.com'},'카카오프렌즈':{url:'store.kakaofriends.com'},
+  '라인프렌즈':{url:'brand.linefriends.com'},'산리오(일본)':{url:'sanrio.co.jp/goods'},
+  '산리오(미국)':{url:'sanrio.com/collections/new'},'포켓몬':{url:'pokemonstore.co.kr'},
+  '디즈니(아시아)':{url:'disneystore.asia'},'디즈니(미국)':{url:'disneystore.com/new'},
+  '뽀로로몰':{url:'pororomall.co.kr'},'노리앤두두':{url:'smartstore.naver.com/norindoudou'},
+  'SEALOOK':{url:'global.sealookshop.com'},
+};
+
+const BRAND_QUERIES={
+  '아이코닉스':'아이코닉스 뽀로로 타요 신상품','미미월드':'미미월드 신상품 완구',
+  '영실업':'영실업 또봇 콩순이 신제품','손오공':'손오공 완구 신제품',
+  '핑크퐁':'핑크퐁 아기상어 신제품','MGA샵':'MGA LOL Surprise 신제품',
+  'Hot Wheels':'Hot Wheels 신제품','Barbie':'바비 Barbie 신제품 2026',
+  'MOTU':'Masters of the Universe 신제품','하스브로':'하스브로 Hasbro 트랜스포머 신제품',
+  '타카라토미':'타카라토미 토미카 신제품','반다이':'반다이 가면라이더 건담 신제품',
+  '반다이남코KR':'반다이남코 코리아 신제품','팝마트':'팝마트 POPMART 라부부 신제품',
+  '카카오프렌즈':'카카오프렌즈 라이언 신제품 굿즈','라인프렌즈':'라인프렌즈 BT21 신제품 굿즈',
+  '산리오(일본)':'산리오 헬로키티 신상품 협업','산리오(미국)':'산리오 미국 신제품',
+  '포켓몬':'포켓몬 신상품 한국','디즈니(아시아)':'디즈니 신상품 아시아',
+  '디즈니(미국)':'디즈니스토어 신상품','뽀로로몰':'뽀로로 타요 신상품',
+  '노리앤두두':'노리앤두두 신상품','SEALOOK':'SEALOOK 씰룩 신제품',
+};
+
+const SEED_PRODUCTS=[
+  {b:'미미월드',n:'블로키 주토피아 MATE01 (랜덤발송)',p:'7,000원',d:'30%↓',c:'블로키',s:'',u:'https://brand.naver.com/mimiworld'},
+  {b:'미미월드',n:'DC 디펜더버전 01 배트맨 낱개',p:'3,900원',d:'2%↓',c:'블로키',s:'',u:'https://brand.naver.com/mimiworld'},
+  {b:'미미월드',n:'블로키 사쿠라미쿠 (보컬로이드)',p:'38,950원',d:'35%↓',c:'블로키',s:'',u:'https://brand.naver.com/mimiworld'},
+  {b:'미미월드',n:'스타워즈 갤럭시 버전02 세트',p:'82,170원',d:'',c:'완구',s:'',u:'https://brand.naver.com/mimiworld'},
+  {b:'미미월드',n:'챔피온클래스 CC10 문 나이트',p:'32,000원',d:'',c:'완구',s:'',u:'https://brand.naver.com/mimiworld'},
+  {b:'포켓몬',n:'포켓몬 스토어 후드 타월 메타몽',p:'25,000원',d:'',c:'생활용품',s:'구매가능',u:'https://pokemonstore.co.kr'},
+  {b:'포켓몬',n:'봉제인형 PIKACHU DINER 피카츄',p:'53,000원',d:'',c:'봉제인형',s:'품절',u:'https://pokemonstore.co.kr'},
+  {b:'영실업',n:'쥬라기월드 서바이벌 인도미누스',p:'129,000원',d:'18%↓',c:'완구',s:'',u:'https://youngtoysmall.com'},
+  {b:'영실업',n:'콩순이 치카치카 양치목욕 콩콩이',p:'39,900원',d:'18%↓',c:'완구',s:'',u:'https://youngtoysmall.com'},
+  {b:'영실업',n:'미니 또봇 그레이트식스',p:'42,900원',d:'18%↓',c:'완구',s:'',u:'https://youngtoysmall.com'},
+  {b:'산리오(일본)',n:'드리미 아이스 팔러 봉제인형 헬로키티',p:'¥3,696',d:'',c:'봉제인형',s:'',u:'https://shop.sanrio.co.jp/'},
+  {b:'산리오(일본)',n:'[BT21 콜라보] ぬいぐるみ KOYA',p:'¥4,070',d:'',c:'봉제인형',s:'',u:'https://linefriendssquare.jp/'},
+  {b:'산리오(미국)',n:'Hello Kitty & Friends x Powerpuff Girls 8" Plush Set',p:'$29.99',d:'',c:'봉제인형',s:'',u:'https://www.sanrio.com/collections/new'},
+  {b:'디즈니(아시아)',n:'Toy Story 5 Figure Set',p:'S$39.90',d:'',c:'피규어',s:'',u:'https://www.disneystore.asia'},
+  {b:'디즈니(미국)',n:'LEGO Stitch and Scrump 43296',p:'$69.99',d:'',c:'완구',s:'',u:'https://www.disneystore.com/new/'},
+  {b:'뽀로로몰',n:'뽀로로 분수매트 150cm',p:'22,900원',d:'28%↓',c:'완구',s:'',u:'https://www.pororomall.co.kr'},
+  {b:'뽀로로몰',n:'타요 천하장사 중장비 놀이세트',p:'49,900원',d:'17%↓',c:'완구',s:'',u:'https://www.pororomall.co.kr'},
+  {b:'손오공',n:'쁘띠쥬 서지컬스틸 팔찌 목걸이 세트',p:'18,900원',d:'',c:'액세서리',s:'',u:'https://brand.naver.com/sonokong'},
+  {b:'핑크퐁',n:'핑크퐁 럭키백',p:'39,900원',d:'',c:'기획상품',s:'오픈예정',u:'https://store.pinkfong.com/'},
+  {b:'핑크퐁',n:'베베핀 타운 (Bebefinn Town) 글로벌 앱',p:'무료',d:'',c:'디지털 완구',s:'오픈예정',u:'https://store.pinkfong.com/'},
+  {b:'MGA샵',n:'LOL Surprise Plush Surprise Pa-Manda',p:'$19.99',d:'',c:'봉제인형',s:'',u:'https://shop.mgae.com/collections/new-series'},
+  {b:'MGA샵',n:'Bratz Pop Starz - Cloe',p:'$26.99',d:'',c:'피규어',s:'',u:'https://shop.mgae.com/collections/new-series'},
+  {b:'MGA샵',n:'CarTuned JDM S5 - 1976 Toyota Celica',p:'$5.99',d:'',c:'완구',s:'',u:'https://shop.mgae.com/collections/new-series'},
+  {b:'Hot Wheels',n:'Brick Shop \'83 Chevy Silverado Building Kit',p:'$21.59',d:'',c:'브릭샵',s:'',u:'https://shop.mattel.com'},
+  {b:'MOTU',n:'Chronicles 2026 Movie He-Man 6.5" Action Figure',p:'$26.99',d:'',c:'피규어',s:'',u:'https://shop.mattel.com'},
+  {b:'Barbie',n:'Barbie Signature Ken He-Man Collectible Doll',p:'~$50.00',d:'',c:'피규어',s:'',u:'https://shop.mattel.com'},
+  {b:'반다이',n:'DX EXDREAMRISE CAPSULE & ZEZTZ EXDREAM DRIVER BUCKLE',p:'¥4,950',d:'',c:'완구',s:'',u:'https://www.bandai.co.jp/catalog/'},
+  {b:'반다이남코KR',n:'S.H.피규아트 크라피카',p:'108,000원',d:'',c:'프리미엄 피규어',s:'구매가능',u:'https://www.bnkrmall.co.kr/goods/detail.do?gno=87460081'},
+  {b:'반다이남코KR',n:'귀멸의 칼날 MAXIMATIC 아카자',p:'23,000원',d:'12%↓',c:'피규어',s:'사전예약',u:'https://www.bnkrmall.co.kr/goods/detail.do?gno=44524280'},
+  {b:'반다이남코KR',n:'HG 아류제우스',p:'144,000원',d:'',c:'건프라',s:'구매가능',u:'https://www.bnkrmall.co.kr/goods/detail.do?gno=19318479'},
+  {b:'타카라토미',n:'TOMICA Premium Lamborghini 3 MODELS Collection',p:'¥3,520',d:'',c:'토미카',s:'사전예약(7/18)',u:'https://takaratomymall.jp'},
+  {b:'타카라토미',n:'BEYBLADE X BX-00 Cobalt Drake 4-60F (추첨)',p:'이벤트코드',d:'',c:'완구',s:'추첨접수중',u:'https://takaratomymall.jp'},
+  {b:'타카라토미',n:'PAW PATROL Dino Movie Chase Dinopolis Car',p:'¥3,080',d:'',c:'완구',s:'사전예약(7/11)',u:'https://takaratomymall.jp'},
+  {b:'SEALOOK',n:'Spotted Seal 001 Acrylic Gel Pen',p:'$3.20',d:'',c:'문구',s:'품절',u:'https://global.sealookshop.com'},
+  {b:'노리앤두두',n:'토미투미스 바리스타커피머신 거품목욕놀이',p:'45,000원',d:'10%↓',c:'완구',s:'',u:'https://smartstore.naver.com/norindoudou'},
+];
+const SEED_NEWS=[
+  {title:'유니클로 UT 컬렉션 — 산리오 리라코 이지팬츠',brand:'산리오(일본)',body:'',date:'2026-06-08',url:'https://www.sanrio.co.jp/goods/?categories=34',tag:'fashion'},
+  {title:'더바디숍 × 마이멜로디 & 쿠로미 바디케어 한정 패키지',brand:'산리오(일본)',body:'',date:'2026-06-04',url:'https://www.sanrio.co.jp/goods/?categories=34',tag:'beauty'},
+  {title:'헬로키티 스위츠 마켓 팝업스토어 오픈 (도쿄·교토·오이타)',brand:'산리오(일본)',body:'',date:'2026-06-03',url:'https://www.sanrio.co.jp/goods/?categories=34',tag:'event'},
+  {title:'베베핀 타운(Bebefinn Town) — 175개국 동시 론칭',brand:'핑크퐁',body:'',date:'2026-05-01',url:'https://store.pinkfong.com/',tag:'app'},
+  {title:'APU Dairy Kids × 아기상어 — 몽골 전역 어린이 우유 패키지',brand:'핑크퐁',body:'',date:'2026-05-01',url:'https://store.pinkfong.com/',tag:'collab'},
+];
+const SEED_DATE='2026-05-01';
+const BRAND_DATE={'미미월드':'2026-05-01','포켓몬':'2026-05-01','영실업':'2026-05-01','산리오(미국)':'2026-06-01','산리오(일본)':'2026-06-01','디즈니(아시아)':'2026-06-01','디즈니(미국)':'2026-06-01','뽀로로몰':'2026-05-01','노리앤두두':'2026-05-01','손오공':'2026-05-01','핑크퐁':'2026-05-01','MGA샵':'2026-06-01','SEALOOK':'2026-05-01','Hot Wheels':'2026-06-01','MOTU':'2026-06-01','Barbie':'2026-06-01','반다이':'2026-06-01','반다이남코KR':'2026-06-01','타카라토미':'2026-06-01'};
+
+let products=[],news=[],routineLogs=[],newsTagFilter='all';
+
+function extractDateFromStatus(s){
+  if(!s)return null;
+  let m=s.match(/\((\d{1,2})\/(\d{1,2})\)/);if(m)return`2026-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  m=s.match(/\((\d{4})\/(\d{1,2})\)/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-01`;
+  m=s.match(/~(\d{1,2})\/(\d{1,2})/);if(m)return`2026-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  return null;
+}
+function mapCat(c){const m={'블로키':'완구','인형·참':'봉제인형','키링':'액세서리','인형':'봉제인형','토미카':'완구','문구':'액세서리','CarTuned':'완구','LOL Surprise':'봉제인형','생활용품':'기타','기획상품':'기타'};return m[c]||c||'기타';}
+
+// ── 안전한 스토리지 래퍼 (다운로드 HTML 등 storage 미지원 환경 대응) ──
+const hasStorage = typeof window.storage !== 'undefined' && window.storage !== null;
+async function sGet(key){
+  if(!hasStorage)return null;
+  try{return await window.storage.get(key);}catch(e){return null;}
+}
+async function sSet(key,val){
+  if(!hasStorage)return;
+  try{await window.storage.set(key,val);}catch(e){}
+}
+
+async function loadData(){
+  const p=await sGet('products_v7');if(p)try{products=JSON.parse(p.value);}catch(e){products=[];}
+  const n=await sGet('news_v7');if(n)try{news=JSON.parse(n.value);}catch(e){news=[];}
+  const r=await sGet('routineLogs');if(r)try{routineLogs=JSON.parse(r.value);}catch(e){routineLogs=[];}
+  if(!products.length){
+    products=SEED_PRODUCTS.map(d=>({name:d.n,brand:d.b,category:mapCat(d.c),price:d.p,originalPrice:d.d||'',status:d.s,url:d.u,image:null,addedDate:extractDateFromStatus(d.s)||BRAND_DATE[d.b]||SEED_DATE,source:'v6시드'}));
+    await saveProducts();
+  }
+  if(!news.length){news=[...SEED_NEWS];await saveNews();}
+}
+async function saveProducts(){await sSet('products_v7',JSON.stringify(products));}
+async function saveNews(){await sSet('news_v7',JSON.stringify(news));}
+async function saveRoutineLogs(){await sSet('routineLogs',JSON.stringify(routineLogs));}
+
+function switchTab(tab){
+  const keys=['overview','products','news','routine'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',keys[i]===tab));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',keys[i]===tab));
+  if(tab==='overview')renderOverview();
+}
+
+function updateStats(){
+  document.getElementById('stat-products').textContent=products.length;
+  document.getElementById('stat-news').textContent=news.length;
+  document.getElementById('stat-brands').textContent=new Set([...products.map(p=>p.brand),...news.map(n=>n.brand)].filter(Boolean)).size;
+}
+function updateFilters(){
+  const nf=document.getElementById('filter-news-brand'),nc=nf.value;
+  const nb=[...new Set(news.map(n=>n.brand).filter(Boolean))].sort();
+  nf.innerHTML='<option value="">전체 브랜드</option>'+nb.map(b=>`<option${b===nc?' selected':''}>${b}</option>`).join('');
+  ['m-brand','mn-brand'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    const pv=el.value;
+    el.innerHTML='<option value="">선택</option>'+BRANDS.map(b=>`<option${b===pv?' selected':''}>${b}</option>`).join('');
+  });
+}
+function buildPageCollectSelect(){
+  const sel=document.getElementById('page-collect-brand');if(!sel)return;
+  sel.innerHTML='<option value="">브랜드 선택</option>'+BRANDS.map(b=>`<option>${b}</option>`).join('');
+}
+
+function badge(s){
+  if(!s)return'<span class="badge badge-normal">판매중</span>';
+  const m={'구매가능':'badge-available','품절':'badge-soldout','오픈예정':'badge-upcoming','사전예약':'badge-preorder','재입고예약':'badge-restock','품절임박':'badge-limited','추첨접수중':'badge-lottery'};
+  const k=Object.keys(m).find(k=>s.includes(k))||'';
+  return`<span class="badge ${m[k]||'badge-normal'}">${s}</span>`;
+}
+
+// ── Overview ──
+function parseDate(str){
+  if(!str)return null;
+  let m=str.match(/(\d{4})[.\s년]+(\d{1,2})[.\s월]+/);if(m)return{year:+m[1],month:+m[2]};
+  m=str.match(/(\d{4})-(\d{2})/);if(m)return{year:+m[1],month:+m[2]};
+  return null;
+}
+
+function renderOverview(){
+  const yearSel=document.getElementById('ov-year');
+  const years=new Set();
+  [...products,...news].forEach(x=>{const d=parseDate(x.addedDate||x.date);if(d)years.add(d.year);});
+  if(!years.size)years.add(2026);
+  const sorted=[...years].sort((a,b)=>b-a);
+  const cur=parseInt(yearSel.value)||2026;
+  yearSel.innerHTML=sorted.map(y=>`<option value="${y}"${y===cur?' selected':''}>${y}년</option>`).join('');
+  const now=new Date(),curM=now.getMonth()+1;
+  const ML=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  const pbm={},nbm={};
+  [1,2,3,4,5,6,7,8,9,10,11,12].forEach(m=>{pbm[m]=0;nbm[m]=0;});
+  products.forEach(p=>{const d=parseDate(p.addedDate);if(d&&d.year===cur)pbm[d.month]=(pbm[d.month]||0)+1;});
+  news.forEach(n=>{const d=parseDate(n.date);if(d&&d.year===cur)nbm[d.month]=(nbm[d.month]||0)+1;});
+  const yearProds=Object.values(pbm).reduce((a,b)=>a+b,0);
+  const thisMonthProds=cur===now.getFullYear()?(pbm[curM]||0):0;
+  const activeBrands=new Set(products.map(p=>p.brand).filter(Boolean)).size;
+  document.getElementById('ov-kpis').innerHTML=[
+    {l:'이번 달 신규',v:thisMonthProds,accent:true},
+    {l:`${cur}년 신규 상품`,v:yearProds,accent:false},
+    {l:'전체 뉴스',v:news.length,accent:false},
+    {l:'활성 브랜드',v:activeBrands,accent:false},
+  ].map(k=>`<div class="kpi-card"><div class="kl">${k.l}</div><div class="kv${k.accent?' accent':''}">${k.v}</div></div>`).join('');
+  const maxV=Math.max(...Object.values(pbm),1);
+  document.getElementById('ov-chart').innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12].map((m,i)=>{
+    const v=pbm[m]||0,h=Math.round((v/maxV)*100),isCur=cur===now.getFullYear()&&m===curM;
+    return`<div class="chart-col"><div class="cv" style="color:${v?'var(--ink)':'transparent'}">${v}</div><div class="cb" style="height:${Math.max(h,3)}px;background:${isCur?'var(--primary)':'#222'};opacity:${v?1:.12}"></div><div class="cl" style="font-weight:${isCur?600:400};color:${isCur?'var(--primary)':'var(--muted)'}">${ML[i]}</div></div>`;
+  }).join('');
+  const bc={};products.forEach(p=>{if(p.brand)bc[p.brand]=(bc[p.brand]||0)+1;});
+  const bs=Object.entries(bc).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxB=bs[0]?.[1]||1;
+  document.getElementById('ov-brands').innerHTML=bs.length?bs.map(([b,c],i)=>`<div class="bar-row"><span class="bl" title="${b}">${i+1}. ${b}</span><div class="bw"><div class="bf" style="width:${Math.round(c/maxB*100)}%"></div></div><span class="bn">${c}</span></div>`).join(''):'<span style="color:var(--muted-soft);font-size:13px">데이터 없음</span>';
+  const catC={};products.forEach(p=>{const c=p.category||'기타';catC[c]=(catC[c]||0)+1;});
+  const cats=Object.entries(catC).sort((a,b)=>b[1]-a[1]);const maxC=cats[0]?.[1]||1;
+  document.getElementById('ov-cats').innerHTML=cats.length?cats.map(([c,v])=>`<div class="bar-row"><span class="bl">${c}</span><div class="bw"><div class="bf" style="width:${Math.round(v/maxC*100)}%"></div></div><span class="bn">${v}</span></div>`).join(''):'<span style="color:var(--muted-soft);font-size:13px">데이터 없음</span>';
+  const allPts=[...products.map(p=>parseDate(p.addedDate)),...news.map(n=>parseDate(n.date))].filter(Boolean);
+  const minY=allPts.length?Math.min(...allPts.map(d=>d.year)):cur;
+  const minMo=allPts.filter(d=>d.year===minY).length?Math.min(...allPts.filter(d=>d.year===minY).map(d=>d.month)):1;
+  const maxY=allPts.length?Math.max(...allPts.map(d=>d.year)):cur;
+  const maxMo=allPts.filter(d=>d.year===maxY).length?Math.max(...allPts.filter(d=>d.year===maxY).map(d=>d.month)):12;
+  const rows=[];let ry=minY,rm=minMo;
+  while(ry<maxY||(ry===maxY&&rm<=maxMo)){rows.push({year:ry,month:rm});rm++;if(rm>12){rm=1;ry++;}}
+  document.getElementById('ov-monthly-tbody').innerHTML=rows.map(({year,month})=>{
+    const cnt=products.filter(p=>{const d=parseDate(p.addedDate);return d&&d.year===year&&d.month===month;}).length;
+    const ncnt=news.filter(n=>{const d=parseDate(n.date);return d&&d.year===year&&d.month===month;}).length;
+    const mp=products.filter(p=>{const d=parseDate(p.addedDate);return d&&d.year===year&&d.month===month;});
+    const mb={};mp.forEach(p=>{if(p.brand)mb[p.brand]=(mb[p.brand]||0)+1;});
+    const topB=Object.entries(mb).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+    const st={};mp.forEach(p=>{const s=p.status||'판매중';st[s]=(st[s]||0)+1;});
+    const stStr=Object.entries(st).map(([k,v])=>`${k} ${v}`).join(', ')||'—';
+    const isCur=year===now.getFullYear()&&month===curM;
+    return`<tr class="${isCur?'cur':''}"><td>${year}년 ${ML[month-1]}${isCur?' ▶':''}</td><td class="${cnt?'num-accent':''}">${cnt||'—'}</td><td>${ncnt||'—'}</td><td><span class="tag-pill">${topB}</span></td><td style="font-size:12px;color:var(--muted)">${stStr}</td></tr>`;
+  }).join('');
+  renderPerspectives();
+  updateStats();updateFilters();
+}
+
+function getBrandProds(brand){
+  const aliases=[brand.key,...(brand.aliases||[])];
+  return products.filter(p=>{
+    const b=(p.brand||'').toLowerCase();
+    const aliasMatch=aliases.some(a=>b===a.toLowerCase()||b.includes(a.toLowerCase())||a.toLowerCase().includes(b));
+    const kwMatch=brand.kw?brand.kw.some(k=>p.name.includes(k)):false;
+    if(!(aliasMatch||kwMatch))return false;
+    // 제외 키워드 (예: 산리오에서 BT21 제외)
+    if(brand.exkw&&brand.exkw.some(k=>p.name.includes(k)))return false;
+    // 포함 키워드가 정의된 경우: 별칭 매칭이어도 키워드 없으면 제외 (라인프렌즈는 BT21만)
+    if(brand.kw&&!kwMatch&&!aliases.some(a=>b===a.toLowerCase()))return false;
+    return true;
+  });
+}
+function getBrandNews(brand){
+  const aliases=[brand.key,...(brand.aliases||[])];
+  return news.filter(n=>{
+    const b=(n.brand||'').toLowerCase();
+    const aliasMatch=aliases.some(a=>b===a.toLowerCase()||b.includes(a.toLowerCase())||a.toLowerCase().includes(b));
+    const kwMatch=brand.kw?brand.kw.some(k=>(n.title||'').includes(k)):false;
+    if(!(aliasMatch||kwMatch))return false;
+    if(brand.exkw&&brand.exkw.some(k=>(n.title||'').includes(k)))return false;
+    return true;
+  });
+}
+
+function renderPerspectives(){
+  PERSPECTIVES.forEach((persp,pi)=>{
+    const grid=document.getElementById(persp.gridId);
+    grid.innerHTML=persp.brands.map((brand,bi)=>{
+      const bProds=getBrandProds(brand);
+      const bNews=getBrandNews(brand);
+      let body='';
+      if(brand.mode==='split'){
+        const sourced=bProds.filter(p=>SOURCED_KW.some(k=>p.name.includes(k)));
+        const ownip=bProds.filter(p=>OWNIP_KW.some(k=>p.name.includes(k)));
+        body=`<div class="bcard-section"><div class="bcard-section-lbl">해외 소싱</div><div>${sourced.length?sourced.slice(0,3).map(p=>`<div class="bcard-item sourced">${p.name}</div>`).join(''):'<div class="bcard-empty">없음</div>'}</div></div><div class="bcard-section"><div class="bcard-section-lbl">자체 IP</div><div>${ownip.length?ownip.slice(0,3).map(p=>`<div class="bcard-item ownip">${p.name}</div>`).join(''):'<div class="bcard-empty">없음</div>'}</div></div>`;
+      }else{
+        const items=bProds.length?bProds.slice(0,4):[];
+        body=`<div class="bcard-section"><div class="bcard-section-lbl">신규 런칭</div><div>${items.length?items.map(p=>`<div class="bcard-item launch">${p.name}</div>`).join(''):'<div class="bcard-empty">수집된 데이터 없음</div>'}</div></div>`;
+      }
+      const newsHtml=bNews.slice(0,2).map(n=>`<div class="bcard-news-item">· ${n.title}</div>`).join('');
+      return`<div class="bcard" onclick="landToBrand(${pi},${bi})"><div class="bcard-top"><span class="bcard-dot" style="background:${brand.color}"></span><span class="bcard-name">${brand.key}</span><span class="bcard-cnt">${bProds.length}</span></div><div class="bcard-desc">${brand.desc}</div>${body}${newsHtml?`<div class="bcard-news">${newsHtml}</div>`:''}</div>`;
+    }).join('');
+  });
+}
+
+// 카드 클릭 → 신상품 목록에서 해당 브랜드의 상품으로 랜딩
+function landToBrand(pi,bi){
+  const brand=PERSPECTIVES[pi].brands[bi];
+  switchTab('products');
+  // 키워드 브랜드(라인프렌즈 등)는 검색어로 필터, 나머지는 검색 초기화
+  const searchInput=document.getElementById('search-products');
+  searchInput.value=brand.kw?brand.kw[0]:'';
+  renderProducts();
+  // 첫 번째 매칭 브랜드 섹션으로 스크롤
+  setTimeout(()=>{
+    const aliases=[brand.key,...(brand.aliases||[])];
+    const sections=[...document.querySelectorAll('.brand-section')];
+    const target=sections.find(s=>{
+      const sb=(s.dataset.brand||'').toLowerCase();
+      return aliases.some(a=>sb===a.toLowerCase()||sb.includes(a.toLowerCase())||a.toLowerCase().includes(sb));
+    });
+    if(target){
+      // 접혀 있으면 펼침
+      const body=target.querySelector('.brand-section-body');
+      if(body.classList.contains('collapsed')){
+        toggleBrandSection(target.querySelector('.brand-section-header'));
+      }
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  },100);
+}
+
+// ── Products (브랜드별 섹션) ──
+function renderProducts(){
+  const q=document.getElementById('search-products').value.toLowerCase();
+  const fc=document.getElementById('filter-cat').value;
+  const fs=document.getElementById('filter-status').value;
+
+  const filtered=products.filter(p=>{
+    if(q&&!p.name.toLowerCase().includes(q))return false;
+    if(fc&&p.category!==fc)return false;
+    if(fs&&!(p.status||'').includes(fs))return false;
+    return true;
+  });
+
+  document.getElementById('prod-count').textContent=`${filtered.length} / ${products.length}개`;
+
+  // 브랜드 순서: BRANDS 기준 + 미분류
+  const brandOrder=[...BRANDS];
+  filtered.forEach(p=>{if(p.brand&&!brandOrder.includes(p.brand))brandOrder.push(p.brand);});
+
+  const grouped={};
+  filtered.forEach(p=>{
+    const b=p.brand||'미분류';
+    if(!grouped[b])grouped[b]=[];
+    grouped[b].push(p);
+  });
+
+  const container=document.getElementById('products-by-brand');
+  const hasData=Object.keys(grouped).length>0;
+  document.getElementById('products-empty').style.display=hasData?'none':'block';
+  if(!hasData){container.innerHTML='';return;}
+
+  // 현재 열림/닫힘 상태 기억
+  const prevStates={};
+  container.querySelectorAll('.brand-section').forEach(sec=>{
+    const b=sec.dataset.brand;
+    const body=sec.querySelector('.brand-section-body');
+    prevStates[b]=!body.classList.contains('collapsed');
+  });
+
+  container.innerHTML=brandOrder.filter(b=>grouped[b]).map(b=>{
+    const items=grouped[b];
+    const isOpen=prevStates[b]!==false; // 기본 열림
+    const rows=items.map(p=>{
+      const gi=products.indexOf(p);
+      const img=p.image?`<img class="prod-img" src="${p.image}" onerror="this.style.display='none';this.nextSibling.style.display='flex'"><div class="no-img" style="display:none">📦</div>`:'<div class="no-img">📦</div>';
+      const nameEl=p.url?`<a href="${p.url}" target="_blank">${p.name}</a>`:`<span>${p.name}</span>`;
+      const priceEl=p.price?`<span class="price">${p.originalPrice?`<span class="orig">${p.originalPrice}</span>`:''}${p.price}</span>`:'<span style="color:var(--muted-soft)">—</span>';
+      const src=p.source?`<span class="src-tag">${p.source}</span>`:'';
+      return`<tr><td>${img}</td><td class="prod-name">${nameEl}</td><td><span class="cat-tag">${p.category||'기타'}</span></td><td>${priceEl}</td><td>${badge(p.status)}</td><td style="color:var(--muted);white-space:nowrap;font-size:12px">${p.addedDate||'—'}</td><td>${src}</td><td><button class="btn btn-danger-ghost" onclick="deleteProduct(${gi})">삭제</button></td></tr>`;
+    }).join('');
+    return`<div class="brand-section" data-brand="${b}">
+      <div class="brand-section-header" onclick="toggleBrandSection(this)">
+        <span class="brand-section-name">${b}</span>
+        <span class="brand-section-count">${items.length}개</span>
+        <span class="brand-section-toggle">${isOpen?'▲':'▼'}</span>
+      </div>
+      <div class="brand-section-body${isOpen?'':' collapsed'}" style="max-height:${isOpen?items.length*60+60+'px':'0'}">
+        <div class="table-wrap" style="border-top:none;border-radius:0 0 var(--radius-md) var(--radius-md)">
+          <table><thead><tr><th>이미지</th><th>상품명</th><th>카테고리</th><th>가격</th><th>상태</th><th>출시일</th><th>출처</th><th></th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateStats();updateFilters();
+}
+
+function toggleBrandSection(header){
+  const body=header.nextElementSibling;
+  const toggle=header.querySelector('.brand-section-toggle');
+  const isCollapsed=body.classList.contains('collapsed');
+  if(isCollapsed){
+    const rowCount=body.querySelectorAll('tr').length;
+    body.style.maxHeight=(rowCount*60+60)+'px';
+    body.classList.remove('collapsed');
+    toggle.textContent='▲';
+  }else{
+    body.style.maxHeight='0';
+    body.classList.add('collapsed');
+    toggle.textContent='▼';
+  }
+}
+
+function deleteProduct(i){products.splice(i,1);saveProducts();renderProducts();}
+
+// ── News ──
+const TAG_LABELS={fashion:'패션',beauty:'뷰티',toy:'완구·가챠',food:'식품·생활',event:'이벤트',lucky:'쿠지',media:'미디어',app:'앱·디지털',collab:'콜라보',content:'디지털 콘텐츠'};
+function buildNewsTagFilter(){
+  const tags=[...new Set(news.map(n=>n.tag).filter(Boolean))];
+  const bar=document.getElementById('news-tag-filter');
+  bar.innerHTML=`<button class="nf-btn ${newsTagFilter==='all'?'active':''}" onclick="setNewsTag('all')">전체</button>`+tags.map(t=>`<button class="nf-btn ${newsTagFilter===t?'active':''}" onclick="setNewsTag('${t}')">${TAG_LABELS[t]||t}</button>`).join('');
+}
+function setNewsTag(t){newsTagFilter=t;renderNews();}
+function renderNews(){
+  buildNewsTagFilter();
+  const q=document.getElementById('search-news').value.toLowerCase();
+  const fb=document.getElementById('filter-news-brand').value;
+  const filtered=news.filter(n=>{
+    if(q&&!(n.title||'').toLowerCase().includes(q)&&!(n.body||'').toLowerCase().includes(q))return false;
+    if(fb&&n.brand!==fb)return false;
+    if(newsTagFilter!=='all'&&n.tag!==newsTagFilter)return false;
+    return true;
+  });
+  const grid=document.getElementById('news-grid');
+  grid.innerHTML=filtered.map(n=>{
+    const ri=news.indexOf(n);
+    const tagLabel=TAG_LABELS[n.tag]||n.tag||'';
+    return`<div class="news-card"><div class="nc-brand">${n.brand||'기타'}${tagLabel?` · ${tagLabel}`:''}</div><h3>${n.url?`<a href="${n.url}" target="_blank">${n.title}</a>`:n.title}</h3><div class="nc-body">${n.body||''}</div><div class="nc-footer"><span class="nc-date">${n.date||''}</span>${n.source?`<span class="nc-src">${n.source}</span>`:''}${n.url?`<a href="${n.url}" target="_blank" style="font-size:11px;color:var(--primary);margin-left:auto">출처 →</a>`:'<span style="margin-left:auto"></span>'}<button class="btn btn-danger-ghost btn-sm" onclick="deleteNews(${ri})" style="height:26px;padding:0 10px">삭제</button></div></div>`;
+  }).join('');
+  document.getElementById('news-empty').style.display=filtered.length?'none':'block';
+  updateStats();updateFilters();
+}
+function deleteNews(i){news.splice(i,1);saveNews();renderNews();}
+function clearNews(){if(confirm('전체 뉴스를 삭제할까요?')){news=[];saveNews();renderNews();}}
+
+// ── Page collect ──
+function safeParseJsonArray(txt){
+  if(!txt)return[];
+  let t=txt.replace(/```json|```/g,'').trim();
+  const start=t.indexOf('[');if(start<0)return[];
+  t=t.slice(start);
+  try{const r=JSON.parse(t);return Array.isArray(r)?r:[];}catch(e){}
+  const lb=t.lastIndexOf('}');
+  if(lb>0){try{const r=JSON.parse(t.slice(0,lb+1)+']');return Array.isArray(r)?r:[];}catch(e){}}
+  return[];
+}
+async function collectBrandPage(brand){
+  const page=BRAND_PAGES[brand];if(!page)return{prod:0,news:0,error:'페이지 정보 없음'};
+  const today=new Date().toISOString().split('T')[0];
+  let prodCount=0,newsCount=0;
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2500,tools:[{type:'web_search_20250305',name:'web_search'}],messages:[{role:'user',content:`"${brand}" 브랜드 공식 페이지(${page.url})의 신상품·이벤트 소식을 웹에서 검색해줘.\n인용·설명 텍스트 없이 JSON 배열만 반환 (최대 5개):\n[{"type":"product"또는"event","title":"제목","detail":"한 문장","date":"YYYY-MM-DD","url":null,"price":null,"status":null}]\n날짜 모르면 "${today}" 사용.`}]})});
+    const data=await resp.json();
+    if(data.error)return{prod:0,news:0,error:data.error.message||'API 오류'};
+    const txt=data.content.filter(c=>c.type==='text').map(c=>c.text||'').join('');
+    const items=safeParseJsonArray(txt);
+    for(const item of items){
+      if(!item?.title)continue;
+      if(item.type==='product'){
+        if(!products.some(p=>p.name===item.title&&p.brand===brand)){products.unshift({name:item.title,brand,category:'기타',price:item.price||'',originalPrice:'',status:item.status||'',url:item.url||null,image:null,addedDate:item.date||today,source:'페이지수집'});prodCount++;}
+      }else{
+        if(!news.some(n=>n.title===item.title&&n.brand===brand)){news.unshift({title:item.title,brand,body:item.detail||'',date:item.date||today,url:item.url||null,tag:'event',source:'페이지수집'});newsCount++;}
+      }
+    }
+  }catch(e){return{prod:0,news:0,error:e.message};}
+  return{prod:prodCount,news:newsCount};
+}
+async function collectFromBrandPage(){
+  const brand=document.getElementById('page-collect-brand').value;
+  if(!brand){alert('브랜드를 선택해주세요.');return;}
+  const btn=document.getElementById('page-collect-btn'),status=document.getElementById('page-collect-status');
+  btn.disabled=true;btn.textContent='수집 중...';
+  status.style.display='block';status.style.color='var(--muted)';
+  status.innerHTML=`<span class="spinner"></span> ${brand} 공식 페이지 탐색 중...`;
+  const r=await collectBrandPage(brand);
+  await saveProducts();await saveNews();renderProducts();renderNews();renderOverview();
+  if(r.error&&!r.prod&&!r.news){status.style.color='#c13515';status.textContent=`${brand} 수집 실패 — ${r.error}`;}
+  else{status.style.color='#1a7a40';status.textContent=`${brand} 완료 — 신상품 ${r.prod}건 / 뉴스·이벤트 ${r.news}건 저장`;}
+  setTimeout(()=>status.style.display='none',6000);
+  btn.disabled=false;btn.textContent='수집';
+}
+async function collectAllBrandPages(){
+  const btn=document.getElementById('page-collect-all-btn'),status=document.getElementById('page-collect-status');
+  if(!confirm('전체 브랜드를 순차 수집합니다. 수 분이 걸릴 수 있습니다. 진행할까요?'))return;
+  btn.disabled=true;btn.textContent='수집 중...';
+  status.style.display='block';status.style.color='var(--muted)';
+  let tp=0,tn=0,done=0,failed=[];
+  for(const brand of BRANDS){
+    status.innerHTML=`<span class="spinner"></span> (${done+1}/${BRANDS.length}) ${brand} — 신상품 ${tp}건 / 뉴스 ${tn}건`;
+    const r=await collectBrandPage(brand);
+    tp+=r.prod;tn+=r.news;done++;
+    if(r.error&&!r.prod&&!r.news)failed.push(brand);
+    await saveProducts();await saveNews();renderProducts();renderNews();
+  }
+  renderOverview();
+  status.style.color='#1a7a40';
+  status.textContent=`전체 완료 — 신상품 ${tp}건 / 뉴스 ${tn}건${failed.length?` (실패: ${failed.join(', ')})`:''}`;
+  setTimeout(()=>status.style.display='none',10000);
+  btn.disabled=false;btn.textContent='전체 수집';
+}
+
+// ── Routine ──
+function buildBrandChecks(){
+  document.getElementById('brand-checks').innerHTML=BRANDS.map(b=>`<div class="brand-check"><input type="checkbox" id="chk-${b}" value="${b}" checked><label for="chk-${b}">${b}</label></div>`).join('');
+}
+function checkAll(v){document.querySelectorAll('#brand-checks input').forEach(c=>c.checked=v);}
+
+async function runRoutine(){
+  const selected=[...document.querySelectorAll('#brand-checks input:checked')].map(c=>c.value);
+  if(!selected.length){alert('브랜드를 선택해주세요.');return;}
+  const btn=document.getElementById('run-btn');btn.disabled=true;btn.textContent='수집 중...';
+  const today=new Date().toISOString().split('T')[0];
+  const todayKo=new Date().toLocaleDateString('ko-KR');
+  document.getElementById('last-run').textContent=todayKo;
+  document.getElementById('routine-empty').style.display='none';
+  const lc=document.createElement('div');lc.className='log-card';
+  lc.innerHTML=`<div class="log-date" id="routine-log-title"><b>${todayKo}</b> <span class="spinner"></span> 수집 중...</div><div class="log-items" id="log-items-new"></div>`;
+  document.getElementById('routine-log').prepend(lc);
+  let newP=0,newN=0;
+  const logItems=document.getElementById('log-items-new');
+  for(const brand of selected){
+    const query=BRAND_QUERIES[brand]||brand+' 신상품';
+    try{
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,mcp_servers:[{type:'url',url:'https://playmcp.kakao.com/mcp',name:'PlayMCP'}],messages:[{role:'user',content:`네이버 뉴스에서 "${query}"로 최근 뉴스 5개를 검색해줘. JSON만 반환:\n[{"title":"제목","description":"설명","link":"URL","pubDate":"날짜","isProduct":true/false}]\nisProduct는 신상품/신제품 출시면 true, 그 외 false.`}]})});
+      const data=await resp.json();
+      const txt=data.content.filter(c=>c.type==='text').map(c=>c.text).join('').replace(/```json|```/g,'').trim();
+      let items=[];try{const p=JSON.parse(txt);items=Array.isArray(p)?p:[];}catch(e){}
+      for(const item of items){
+        const title=(item.title||'').replace(/<[^>]+>/g,'');
+        const desc=(item.description||'').replace(/<[^>]+>/g,'');
+        const date=item.pubDate?item.pubDate.slice(0,10):today;
+        if(item.isProduct){if(!products.some(p=>p.name===title&&p.brand===brand)){products.unshift({name:title,brand,category:'기타',price:'',originalPrice:'',status:'',url:item.link||null,image:null,addedDate:date,source:'네이버뉴스'});newP++;}}
+        else{if(!news.some(n=>n.title===title&&n.brand===brand)){news.unshift({title,brand,body:desc,date,url:item.link||null,tag:'media',source:'네이버뉴스'});newN++;}}
+      }
+      const div=document.createElement('div');div.className='log-item';
+      div.innerHTML=`<span class="li-brand">${brand}</span><span class="li-content">${items.length}건 수집 — 신상품 ${items.filter(i=>i.isProduct).length} / 뉴스 ${items.filter(i=>!i.isProduct).length}</span>`;
+      logItems.appendChild(div);
+    }catch(e){
+      const div=document.createElement('div');div.className='log-item';
+      div.innerHTML=`<span class="li-brand">${brand}</span><span class="li-content" style="color:#c13515">오류: ${e.message}</span>`;
+      logItems.appendChild(div);
+    }
+  }
+  await saveProducts();await saveNews();renderProducts();renderNews();renderOverview();
+  document.getElementById('routine-log-title').innerHTML=`<b>${todayKo}</b> <span class="log-complete">완료</span> — 신상품 <b>${newP}</b>건 / 뉴스 <b>${newN}</b>건 저장`;
+  routineLogs.unshift({date:todayKo,newProdCount:newP,newNewsCount:newN,brands:selected});
+  if(routineLogs.length>30)routineLogs=routineLogs.slice(0,30);
+  saveRoutineLogs();
+  btn.disabled=false;btn.textContent='실행';
+}
+function renderRoutineLogs(){
+  if(!routineLogs.length)return;
+  document.getElementById('routine-empty').style.display='none';
+  const container=document.getElementById('routine-log');
+  routineLogs.forEach(log=>{
+    const lc=document.createElement('div');lc.className='log-card';
+    lc.innerHTML=`<div class="log-date"><b>${log.date}</b> <span class="log-complete">저장됨</span> — 신상품 <b>${log.newProdCount||0}</b>건 / 뉴스 <b>${log.newNewsCount||0}</b>건</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${(log.brands||[]).join(' · ')}</div>`;
+    container.appendChild(lc);
+  });
+  if(routineLogs.length)document.getElementById('last-run').textContent=routineLogs[0].date;
+}
+
+// ── Modals ──
+function openManualAdd(){['m-name','m-price','m-original','m-img','m-url'].forEach(id=>document.getElementById(id).value='');document.getElementById('m-brand').value='';document.getElementById('m-cat').value='기타';document.getElementById('m-status').value='';document.getElementById('m-img-preview').style.display='none';document.getElementById('modal-add').classList.add('show');}
+function previewImg(){const url=document.getElementById('m-img').value,img=document.getElementById('m-img-preview');if(url){img.src=url;img.style.display='block';}else img.style.display='none';}
+function saveManualProduct(){const name=document.getElementById('m-name').value.trim();if(!name){alert('상품명을 입력해주세요.');return;}products.unshift({name,brand:document.getElementById('m-brand').value,category:document.getElementById('m-cat').value,price:document.getElementById('m-price').value,originalPrice:document.getElementById('m-original').value,status:document.getElementById('m-status').value,image:document.getElementById('m-img').value,url:document.getElementById('m-url').value,addedDate:new Date().toISOString().split('T')[0],source:'직접입력'});saveProducts();renderProducts();closeModal('modal-add');}
+function openManualNews(){['mn-title','mn-body','mn-url'].forEach(id=>document.getElementById(id).value='');document.getElementById('mn-date').value=new Date().toISOString().split('T')[0];document.getElementById('modal-news').classList.add('show');}
+function saveManualNews(){const title=document.getElementById('mn-title').value.trim();if(!title){alert('제목을 입력해주세요.');return;}news.unshift({title,brand:document.getElementById('mn-brand').value,tag:document.getElementById('mn-tag').value,body:document.getElementById('mn-body').value,date:document.getElementById('mn-date').value,url:document.getElementById('mn-url').value,source:'직접입력'});saveNews();renderNews();closeModal('modal-news');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+
+async function init(){
+  await loadData();
+  buildBrandChecks();
+  buildPageCollectSelect();
+  renderOverview();
+  renderProducts();
+  renderNews();
+  renderRoutineLogs();
+}
+init();
+</script>
+</body>
+</html>
